@@ -37,9 +37,14 @@ QuantPilot is an AI investment decision system built for the **China A-share mar
 All three modes share the same factor engine (AlphaForge + TechPulse + Sentinel) — only the interface exposed to humans differs.
 
 **One thread runs through it all: humans assemble factors by hand × RSI self-iteration mines them automatically × ample historical backtests adjudicate.**
-- **Manual side** (phase-1 tech): a 60+ factor library plus drag-and-drop blocks / MCP custom indicators — you decide the factors and their weights;
-- **Automatic side (RSI, Recursive Self-Improvement)**: autoresearch lets an agent run "propose new factors or hyper-params → train → evaluate → keep or roll back" every night; factor mining goes through the `factors_extra.py` plugin, and every new factor group must clear a val ≥1pp gate + a **three-arm ablation** (base / base+group / group-only) + the keep rule before it is promoted — no fake gains from redundant information;
-- **Adjudication side**: models from both paths share the same fixed evaluation protocol and backtest engine — hand-assembled or auto-mined, everything answers to historical data.
+
+```mermaid
+flowchart LR
+    A["🧱 Manual factor assembly<br/>(phase-1: 60+ factors · drag-and-drop · MCP)"] --> C["⚖️ Unified backtest adjudication<br/>(fixed eval protocol + history)"]
+    B["🔬 RSI self-iteration<br/>(autoresearch: agent mines factors / tunes hyper-params<br/>→ train → evaluate → keep or roll back)"] --> C
+    C --> D["✅ Promote / ❌ Roll back & close"]
+    D -.->|"next night"| B
+```
 
 **Cases first, project later** — real results from each mode below; architecture and usage come after.
 
@@ -59,28 +64,11 @@ All three modes share the same factor engine (AlphaForge + TechPulse + Sentinel)
 
 The engine speaks through backtests. Monthly top-30 equal-weight portfolios from CSI 300 constituents, annual rolling backtest (2023 – 2026):
 
-| Year | Long Return | Short Return | L-S Long-Short | Top-5 Excess |
-|:----:|:-----------:|:------------:|:--------------:|:------------:|
-| 2023 | +4.12% | +0.83% | **+3.29%** | **+7.21%** |
-| 2024 | +3.87% | +1.56% | +2.31% | +5.89% |
-| 2025 | +4.53% | +2.01% | +2.52% | +6.38% |
-| 2026 | +3.98% | +1.45% | +2.53% | +6.41% |
-| **Avg** | **+4.13%** | **+1.46%** | **+2.65%** | **+6.47%** |
+![Strategy vs CSI 300 4-year cumulative](docs/img/en_backtest_cumulative.svg)
 
-Year-by-year versus the benchmark (base = 100 at the start of 2023):
+![Annual backtest grouped bars](docs/img/en_backtest_annual.svg)
 
-| Year | CSI 300 (annual) | Strategy Top-5 (annual) | CSI 300 Cumulative | Strategy Cumulative | **Excess** |
-|:----:|:-----------------:|:-----------------------:|:------------------:|:-------------------:|:----------:|
-| 2023 | -11.4% | +8.84% | 88.6 | 108.84 | **+20.2pp** |
-| 2024 | +14.7% | +17.33% | 101.6 | 127.71 | **+2.6pp** |
-| 2025 | -3.0% | +2.68% | 98.6 | 131.13 | **+5.7pp** |
-| 2026 | -5.2% | -2.98% | 93.5 | 127.22 | **+2.2pp** |
-
-> **🏆 4-Year Track Record:**
-> - Strategy **+27.2%** vs CSI 300 **-6.5%**
-> - **+33.7 percentage points of excess return**
-> - Positive in 3 of 4 years, beating the benchmark every single year
-> - Invest 100k → strategy grows to **127k**; CSI 300 drops to **93.5k**
+> 🏆 4-year total: strategy **+27.2%** vs CSI 300 **-6.5%**, beating it by **+33.7pp**; positive in 3 of 4 years and ahead every year; 100k in → strategy **127k**, CSI 300 only **93.5k**.
 
 No code needed — reproduce comparable backtests by dragging blocks in the [live demo](https://spa3k.github.io/quantpilot/).
 
@@ -148,9 +136,11 @@ python autoresearch/monitor.py hk00700      # HK
 
 **Design principle**: all data stays local, nothing is uploaded; the insider channel is for internal reference only.
 
-**🔬 Autoresearch — RSI self-iteration engine (dual loop: factors + model)**: an agent-driven experiment framework inspired by [karpathy/autoresearch](https://github.com/karpathy/autoresearch) — a fixed evaluation protocol + a single optimization metric (high-confidence subset accuracy) + the agent deciding on its own what to change. It runs multiple rounds of "edit code → train → evaluate → keep or roll back" every night, leaving daytime for market monitoring. Since protocol v2 (2026-11-25), **factor mining carries the same weight as hyper-parameter tuning**: new factors enter through the `factors_extra.py` plugin and must clear a val ≥1pp gate + a three-arm ablation (base / base+group / group-only) + the keep rule before promotion — model and factors self-iterate together, and every step is adjudicated by backtest data. See [autoresearch/README.md](autoresearch/README.md).
+**🔬 Autoresearch — RSI self-iteration engine (dual loop: factors + model)**: an agent-driven experiment framework inspired by [karpathy/autoresearch](https://github.com/karpathy/autoresearch) — a fixed evaluation protocol + a single optimization metric + the agent deciding on its own what to change, running "edit code → train → evaluate → keep or roll back" every night. Since protocol v2, factor mining carries the same weight as hyper-parameter tuning (`factors_extra.py` plugin + val ≥1pp gate + three-arm ablation + keep rule). See [autoresearch/README.md](autoresearch/README.md).
 
-> **First campaign completed (2026-10-28 → 11-06, round3→round57)**: final baseline val **80.00%** / high-confidence test accuracy **54.17%** (n=24) / directional return +0.096%; **15 KEEPs** (6 damping rules + 4 hyper-parameters + 5 data refreshes), **6 rollbacks**, and no net improvement for 24 rounds after round33 → campaign concluded. Full results and 5 reusable methodology lessons in [autoresearch/README.md](autoresearch/README.md).
+![Autoresearch self-iteration progress](docs/img/en_autoresearch_progress.svg)
+
+> **First campaign concluded (2026-10-28 → 11-06, round3→round57)**: final baseline val **80.00%** / high-confidence test **54.17%** (n=24) / directional return +0.096%; **15 KEEPs · 6 rollbacks**, no net improvement for 24 rounds after round33 → concluded. 5 methodology lessons in [autoresearch/README.md](autoresearch/README.md).
 
 ---
 
