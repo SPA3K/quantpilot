@@ -39,9 +39,36 @@ def _macd_hist(closes):
         ed = d*kd+ed*(1-kd)
     return (difs[-1]-ed)*2
 
+# ─── 因子扩展插槽（2026-11-25 协议 v2：评估锁死 + 特征可扩展的兼容解） ───
+# 基础因子 / label / split / 指标计算仍锁死；新因子只能通过 factors_extra.py 插件进入。
+# 插件契约: def add_factors(c, v, d, i, dates, closes, vols, bench=None, events=None) -> dict
+#   返回的键追加进该行（_前缀与 label 被排除）；所有行必须返回同一批键，缺数据给中性值 0。
+# 插件定义了 add_factors → factor_sig 变化 → 旧缓存失效，须重建缓存（首跑会自动重建）。
+import hashlib as _hashlib
+
+def factor_sig():
+    """factors_extra.py 内容哈希；无插件或插件未定义可调用 add_factors = 'none'。"""
+    fn = _load_factor_plugin()
+    if fn is None:
+        return "none"
+    p = Path(__file__).parent / "factors_extra.py"
+    return _hashlib.md5(p.read_bytes()).hexdigest()[:12]
+
+def _load_factor_plugin():
+    p = Path(__file__).parent / "factors_extra.py"
+    if not p.exists():
+        return None
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("factors_extra", p)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return getattr(mod, "add_factors", None)
+
 def build_rows(kline, horizon=1):
     closes = [k["close"] for k in kline]
     vols = [k["volume"] for k in kline]
+    dates = [k.get("date", "") for k in kline]
+    add_factors = _load_factor_plugin()
     rows = []
     for i in range(60, len(closes) - horizon):
         c = closes[:i+1]; v = vols[:i+1]
@@ -61,7 +88,7 @@ def build_rows(kline, horizon=1):
         puvd = 1 if (r5>0 and vr<0.8) else 0
         pdvu = 1 if (r5<0 and vr>1.2) else 0
         fwd = (closes[i+horizon]-closes[i])/closes[i]
-        rows.append({
+        row = {
             "ma5_ma20_ratio": ma5/ma20 if ma20 else 1,
             "ma10_ma60_ratio": ma10/ma60 if ma60 else 1,
             "price_ma20_bias": (c[-1]-ma20)/ma20 if ma20 else 0,
@@ -72,7 +99,15 @@ def build_rows(kline, horizon=1):
             "price_up_vol_down": puvd, "price_down_vol_up": pdvu,
             "label": 1 if fwd>0 else 0,
             "_fwd_ret": fwd,
-        })
+        }
+        if add_factors is not None:
+            extra = add_factors(c=c, v=v, d=dates[i] if i < len(dates) else "",
+                                i=i, dates=dates, closes=closes, vols=vols)
+            if isinstance(extra, dict):
+                for k2, val in extra.items():
+                    if k2 != "label" and not k2.startswith("_"):
+                        row[k2] = val
+        rows.append(row)
     return rows
 
 def load_data(code=None, horizon=1):
@@ -87,7 +122,9 @@ def load_data(code=None, horizon=1):
     cache_key = f"{code}_{horizon}"
     if DATA_CACHE.exists():
         meta = pickle.loads(DATA_CACHE.read_bytes())
-        if meta.get("cache_key") == cache_key:
+        if meta.get("factor_sig", "none") != factor_sig():
+            print("factors_extra.py 已变更 → 重建缓存（特征集失效）")
+        elif meta.get("cache_key") == cache_key:
             return (meta["X_train"], meta["y_train"], meta["X_val"], meta["y_val"],
                     meta["X_test"], meta["y_test"], meta["features"], meta)
     print(f"拉取 {code} 数据(首次运行)...")
@@ -103,6 +140,7 @@ def load_data(code=None, horizon=1):
         "X_val": X[t1:t2], "y_val": y[t1:t2],
         "X_test": X[t2:], "y_test": y[t2:], "fwd_test": fwd[t2:],
         "features": features, "horizon": horizon, "cache_key": cache_key,
+        "factor_sig": factor_sig(),
     }
     DATA_CACHE.write_bytes(pickle.dumps(meta))
     print(f"数据: train={t1} val={t2-t1} test={n-t2}")

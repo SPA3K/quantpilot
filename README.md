@@ -18,9 +18,9 @@
   <a href="https://github.com/SPA3K/quantpilot/actions/workflows/ci.yml"><img src="https://github.com/SPA3K/quantpilot/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 </p>
 
-| **4年超额 +33.7pp** | **AlphaForge IC +0.27** | **60+ A股因子** | **3 种参与模式** | **MIT** | **在线 Demo** |
-|:---:|:---:|:---:|:---:|:---:|:---:|
-| 沪深300 · 2023–2026 | L1 主力信号 | 2008–2022 全A训练 | 拼装/单股/行业 | 开源 | 零安装 |
+| **4年超额 +33.7pp** | **AlphaForge IC +0.27** | **60+ A股因子** | **RSI 自迭代 57轮** | **3 种参与模式** | **MIT** | **在线 Demo** |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| 沪深300 · 2023–2026 | L1 主力信号 | 2008–2022 全A训练 | KEEP 15 · ROLLBACK 6 | 拼装/单股/行业 | 开源 | 零安装 |
 
 > ⚠️ **定位声明**：不荐股、不预测涨停、不构成投资建议——QuantPilot 是研究与决策辅助工具，所有数字来自历史回测，历史表现不代表未来收益。
 
@@ -37,6 +37,11 @@ QuantPilot 是一个专注于**中国A股市场**的AI投资决策系统。它�
 | 🏭 **行业监控模式** | 全托管 | 定时任务自动扫描板块轮动，提前发现风格切换 | cron 定时任务 |
 
 三种模式共用同一套因子引擎（AlphaForge + TechPulse + Sentinel），只是**暴露给人的界面不同**。
+
+**一条主线贯穿始终：人手动拼因子 × RSI 自迭代自动挖因子 × 充足历史回测做裁决。**
+- **手动侧**（一期技术）：60+ 因子库 + 拖拽积木/MCP 自定义指标组合，你决定因子与权重；
+- **自动侧（RSI，Recursive Self-Improvement）**：autoresearch 让 agent 每晚自主「提新因子/改超参 → 训练 → 评估 → 保留或回滚」，因子挖掘走插件通道（`factors_extra.py`），新因子组必须过 val ≥1pp 门禁 + **消融三臂**（base / base+新组 / 仅新组）+ keep 铁律，杜绝重复信息假增益；
+- **裁决侧**：两条路径产出的模型共用同一套固定评估协议与回测引擎——手动拼的和自动挖的，都拿历史数据说话。
 
 **先看案例，再谈项目**——下面是三种模式各自的真实战绩，之后才讲架构与用法。
 
@@ -139,7 +144,7 @@ python autoresearch/monitor.py hk00700      # 港股
 
 **设计原则**：所有数据本地存储，不上传任何服务器；内幕渠道仅供内部参考。
 
-**🔬 Autoresearch — 单股模型自动优化**：受 [karpathy/autoresearch](https://github.com/karpathy/autoresearch) 启发的 agent 自主实验框架——固定评估协议 + 单一优化指标（高信心子集准确率）+ 自主决定改什么。每晚自动运行多轮「改代码 → 训练 → 评估 → 保留或回滚」，白天留给行情任务。详见 [autoresearch/README.md](autoresearch/README.md)。
+**🔬 Autoresearch — RSI 自迭代引擎（因子 + 模型双循环）**：受 [karpathy/autoresearch](https://github.com/karpathy/autoresearch) 启发的 agent 自主实验框架——固定评估协议 + 单一优化指标（高信心子集准确率）+ 自主决定改什么。每晚自动运行多轮「改代码 → 训练 → 评估 → 保留或回滚」，白天留给行情任务。2026-11-25 协议 v2 起，**因子挖掘与超参调优同权重**：新因子经 `factors_extra.py` 插件进入，必须过 val ≥1pp 门禁 + 消融三臂（base / base+新组 / 仅新组）+ keep 铁律才转正——模型和因子一起自迭代，且每一步都有回测数据裁决。详见 [autoresearch/README.md](autoresearch/README.md)。
 
 > **首期战役已收官（2026-10-28 → 11-06，round3→round57）**：最终基线 val **80.00%** / 高信心 test 准确率 **54.17%**（n=24）/ 方向收益 +0.096%；**KEEP 15 条**（6 条阻尼规则 + 4 个参数 + 5 次数据滚动刷新）、**ROLLBACK 6 条**，round33 后连续 24 轮无净提升 → 决定收官。完整结果与 5 条方法学沉淀见 [autoresearch/README.md](autoresearch/README.md)。
 
@@ -162,6 +167,7 @@ python autoresearch/monitor.py hk00700      # 港股
 | 特性 | 说明 |
 |------|------|
 | 🧠 **三层因子融合** | AlphaForge (L1) + TechPulse (L0) + Sentinel (L3) — 加权集成选股 |
+| 🔬 **RSI 自迭代引擎** | autoresearch：agent 每晚自主实验，**因子挖掘（插件+消融三臂）与超参调优同权重**，57轮实战 KEEP 15 |
 | 🔌 **MCP协议支持** | 原生MCP服务器 — 可将QuantPilot作为工具接入任何AI Agent |
 | 🧱 **DIY策略构建器** | 12个拖拽式策略模块，无需编程即可自定义回测 |
 | 📊 **真实A股数据** | 基于baostock数据源，提供A股日线行情 + 离线演示数据 |
@@ -323,11 +329,15 @@ python autoresearch/monitor.py sh600519
 
 </details>
 
-### 🔬 Autoresearch 使用
+### 🔬 Autoresearch 使用（RSI 自迭代）
 
 ```bash
 export AUTORESEARCH_CODE=sh600519   # 指定要优化的标的
 cd autoresearch && python train.py  # 手动跑一轮
+
+# 因子挖掘（协议 v2）：实现一组新因子 → 重建缓存 → 筛选 → 消融 → 转正/关闭
+# 在 autoresearch/factors_extra.py 中实现 add_factors()（契约见文件头注释），
+# 保存后首次运行自动重建缓存；门禁与消融规则见 autoresearch/README.md。
 ```
 
 详见 [autoresearch/README.md](autoresearch/README.md)。

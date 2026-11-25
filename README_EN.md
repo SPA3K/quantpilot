@@ -36,11 +36,16 @@ QuantPilot is an AI investment decision system built for the **China A-share mar
 
 All three modes share the same factor engine (AlphaForge + TechPulse + Sentinel) — only the interface exposed to humans differs.
 
+**One thread runs through it all: humans assemble factors by hand × RSI self-iteration mines them automatically × ample historical backtests adjudicate.**
+- **Manual side** (phase-1 tech): a 60+ factor library plus drag-and-drop blocks / MCP custom indicators — you decide the factors and their weights;
+- **Automatic side (RSI, Recursive Self-Improvement)**: autoresearch lets an agent run "propose new factors or hyper-params → train → evaluate → keep or roll back" every night; factor mining goes through the `factors_extra.py` plugin, and every new factor group must clear a val ≥1pp gate + a **three-arm ablation** (base / base+group / group-only) + the keep rule before it is promoted — no fake gains from redundant information;
+- **Adjudication side**: models from both paths share the same fixed evaluation protocol and backtest engine — hand-assembled or auto-mined, everything answers to historical data.
+
 **Cases first, project later** — real results from each mode below; architecture and usage come after.
 
-| **+33.7pp 4-yr excess** | **AlphaForge IC +0.27** | **60+ A-share factors** | **3 modes** | **MIT** | **Live Demo** |
-|:---:|:---:|:---:|:---:|:---:|:---:|
-| CSI 300 · 2023–2026 | L1 primary signal | trained on 2008–2022 full A-share | builder / single / sector | open source | zero-install |
+| **+33.7pp 4-yr excess** | **AlphaForge IC +0.27** | **60+ A-share factors** | **RSI self-iteration, 57 rounds** | **3 modes** | **MIT** | **Live Demo** |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| CSI 300 · 2023–2026 | L1 primary signal | trained on 2008–2022 full A-share | 15 KEEPs · 6 ROLLBACKs | builder / single / sector | open source | zero-install |
 
 > ⚠️ **Positioning**: no stock tips, no limit-up predictions, no investment advice — QuantPilot is a research & decision-support tool. All numbers come from historical backtests; past performance does not predict future returns.
 
@@ -143,7 +148,7 @@ python autoresearch/monitor.py hk00700      # HK
 
 **Design principle**: all data stays local, nothing is uploaded; the insider channel is for internal reference only.
 
-**🔬 Autoresearch — per-ticker model optimization**: an agent-driven experiment framework inspired by [karpathy/autoresearch](https://github.com/karpathy/autoresearch) — a fixed evaluation protocol + a single optimization metric (high-confidence subset accuracy) + the agent deciding on its own what to change. It runs multiple rounds of "edit code → train → evaluate → keep or roll back" every night, leaving daytime for market monitoring. See [autoresearch/README.md](autoresearch/README.md).
+**🔬 Autoresearch — RSI self-iteration engine (dual loop: factors + model)**: an agent-driven experiment framework inspired by [karpathy/autoresearch](https://github.com/karpathy/autoresearch) — a fixed evaluation protocol + a single optimization metric (high-confidence subset accuracy) + the agent deciding on its own what to change. It runs multiple rounds of "edit code → train → evaluate → keep or roll back" every night, leaving daytime for market monitoring. Since protocol v2 (2026-11-25), **factor mining carries the same weight as hyper-parameter tuning**: new factors enter through the `factors_extra.py` plugin and must clear a val ≥1pp gate + a three-arm ablation (base / base+group / group-only) + the keep rule before promotion — model and factors self-iterate together, and every step is adjudicated by backtest data. See [autoresearch/README.md](autoresearch/README.md).
 
 > **First campaign completed (2026-10-28 → 11-06, round3→round57)**: final baseline val **80.00%** / high-confidence test accuracy **54.17%** (n=24) / directional return +0.096%; **15 KEEPs** (6 damping rules + 4 hyper-parameters + 5 data refreshes), **6 rollbacks**, and no net improvement for 24 rounds after round33 → campaign concluded. Full results and 5 reusable methodology lessons in [autoresearch/README.md](autoresearch/README.md).
 
@@ -166,6 +171,7 @@ Live demo captures ([spa3k.github.io/quantpilot](https://spa3k.github.io/quantpi
 | Feature | Description |
 |---------|-------------|
 | 🧠 **3-Layer Factor Fusion** | AlphaForge (L1) + TechPulse (L0) + Sentinel (L3) — weighted ensemble stock selection |
+| 🔬 **RSI Self-Iteration Engine** | autoresearch: nightly agent experiments, **factor mining (plugin + three-arm ablation) weighted equally with hyper-parameter tuning**, 15 KEEPs across 57 rounds |
 | 🔌 **MCP-Ready** | Native MCP server — plug QuantPilot into any AI agent as a tool |
 | 🧱 **DIY Strategy Builder** | 12 drag-and-drop strategy blocks for custom backtesting (no code required) |
 | 📊 **Real A-Share Data** | Powered by baostock with offline demo data included |
@@ -327,11 +333,15 @@ Don't trust pure ML models? No problem. The MCP server supports any combination 
 
 </details>
 
-### 🔬 Autoresearch Usage
+### 🔬 Autoresearch Usage (RSI Self-Iteration)
 
 ```bash
 export AUTORESEARCH_CODE=sh600519   # Pick the ticker to optimize
 cd autoresearch && python train.py  # Run one round manually
+
+# Factor mining (protocol v2): implement a group → rebuild cache → screen → ablate → promote/close
+# Implement add_factors() in autoresearch/factors_extra.py (contract in the file header);
+# the cache rebuilds automatically on first run; gates & ablation rules: autoresearch/README.md
 ```
 
 See [autoresearch/README.md](autoresearch/README.md).

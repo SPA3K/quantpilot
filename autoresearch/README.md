@@ -1,23 +1,40 @@
-# Autoresearch — 单股模型自动优化框架
+# Autoresearch — 单股模型自动优化框架（RSI 自迭代引擎）
 
 > AI agent 自动迭代实验：改代码 → 训练 → 评估 → 保留或回滚。
 > 每晚自动运行，白天留给行情任务。
+> **2026-11-25 协议 v2：因子挖掘与超参调优同权重——模型和因子一起自迭代。**
 
 ## 核心理念
 
 受 [karpathy/autoresearch](https://github.com/karpathy/autoresearch) 启发：
 固定评估协议 + 单一优化指标 + agent 自主决定改什么。
 
+**RSI（Recursive Self-Improvement）双循环**：
+- **模型循环**：agent 改 train.py 超参 → 训练 → keep 铁律裁决；
+- **因子循环**：agent 在 `factors_extra.py` 实现新因子组 → 重建缓存 → val 门禁 → 消融三臂 → 转正/关闭。
+
+两个循环共用同一套评估协议与回测裁决——每一步都有数据背书，不接受"感觉更好"。
+
 ## 文件结构
 
 ```
 autoresearch/
-├── program.md      # Agent 指令（人读，也给 agent 读）
-├── evaluate.py     # 固定评估协议（不可修改）
-├── train.py        # 可自由修改的训练脚本（agent 每轮改这个）
-├── experiments.log # 实验记录（自动追加）
-└── data_cache.pkl  # 数据缓存（首次运行生成）
+├── program.md          # Agent 指令（人读，也给 agent 读）
+├── evaluate.py         # 固定评估协议（不可修改；factors_extra 插槽除外）
+├── factors_extra.py    # 因子扩展插件（协议 v2 唯一特征入口，契约见文件头）
+├── train.py            # 可自由修改的训练脚本（agent 每轮改这个）
+├── experiments.log     # 实验记录（自动追加）
+└── data_cache.pkl      # 数据缓存（首次运行生成；插件变更自动失效重建）
 ```
+
+## 因子挖掘协议（v2，缺一 = 实验无效）
+
+1. **单变量**：一次只加一组语义因子（如"波动率结构组"），实现于 `factors_extra.py` 的 `add_factors()`；
+2. **门禁**：重建缓存后 val-only 10 种子筛选，≥ **+1pp** 才进 test 30 种子确认；
+3. **消融三臂必做**：同数据跑 `base(原因子)` / `base+新组` / `仅新组`——增益必须不能被
+   "与旧因子重复信息"解释（base+新 > base 且 仅新 臂有独立信号才算数）；
+4. **keep 铁律**：conf_acc 升 **且** dir_ret 不降；discard → 组名+理由进关闭清单，禁止换皮重试；
+5. **禁止未来函数**：窗口只用 ≤ 当前 bar 的数据；label/前瞻收益不得变形进特征。
 
 ## 运行方式
 
