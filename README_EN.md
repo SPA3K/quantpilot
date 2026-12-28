@@ -76,7 +76,7 @@ No code needed — reproduce comparable backtests by dragging blocks in the [liv
 
 ### 🏭 Case 2 · Sector Monitor — Identifying bank defensive traits 2.5 months early
 
-You don't watch the tape. Scheduled jobs continuously scan eight sectors (`Chips/Semiconductors` · `CPO/Optical` · `Humanoid/Robotics` · `Tech Broad-Market` · `Solar PV` · `Grid/Power` · `Rare Earth` · `Bank ETF`). For each sector, top constituents' ML signals + technicals + news sentiment are aggregated and debated internally by a five-role decision chain (Sentiment Analyst → Bull → Bear → Risk Manager → Trader), then rendered as a five-section daily verdict (Verdict / Evidence / Action / Outlook / ML Tracking). Code in `src/quantpilot/industry/`.
+You don't watch the tape. Scheduled jobs continuously scan five sectors (`Chips/Semiconductors` · `CPO/Optical` · `Humanoid/Robotics` · `Tech Broad-Market` · `Bank ETF`). For each sector, top constituents' ML signals + technicals + news sentiment are aggregated and fed into a five-role decision chain (Sentiment Analyst → Bull → Bear → Risk Manager → Trader) that outputs a daily verdict. Code in `src/quantpilot/industry/`.
 
 **Evidence chain (real cron archives, not hindsight):**
 
@@ -141,22 +141,6 @@ python autoresearch/monitor.py hk00700      # HK
 ![Autoresearch self-iteration progress](docs/img/en_autoresearch_progress.svg)
 
 > **First campaign concluded (2026-10-28 → 11-06, round3→round57)**: final baseline val **80.00%** / high-confidence test **54.17%** (n=24) / directional return +0.096%; **15 KEEPs · 6 rollbacks**, no net improvement for 24 rounds after round33 → concluded. 5 methodology lessons in [autoresearch/README.md](autoresearch/README.md).
-
-**📡 Broadcast signal backtest (real cron archives · 2026-11-24 → 12-24 · 21–23 trading days)**
-
-The daily 9:10 single-stock broadcasts (LGBM scores + verdict paragraphs) were backtested under a fixed contract (**three-valued direction long/flat/short · neutral = hold · quota/tax sells excluded from direction · execution = same-day open**), against buy-and-hold:
-
-| Ticker | Verdict-direction strategy | Buy & hold | LGBM threshold (>0.55 long / <0.45 flat) | Reading |
-|---|---|---|---|---|
-| TSLA | +2.09% (23 of 25 days neutral → hold) | +2.09% | **−11.65%** (flips on execution timing alone) | No signal increment; scores not standalone evidence |
-| 01810.HK | ≈ hold (only 1 directional signal once quota sells are excluded) | −8.14% | −8.14% (scores never crossed thresholds) | Quota sells ≠ direction signals |
-
-**Two findings from the backtest, now codified into the broadcast prompt's signal contract:**
-1. **Quota/tax sells are not direction signals** — previously mapped mechanically to "short", producing a phantom +4.8pp edge;
-2. **Execution timing must be pinned** — the same LGBM threshold strategy swings TSLA from +0.94% to −11.65% on timing alone (a single −10.4% candle dominates).
-
-> ⚠️ Only 21–23 trading days, event-driven, no statistical significance; scores average 0.50 with self-reported test_conf 54–55% (weak); neutral-heavy verdicts are by design (no chasing). Per-signal details and backtest scripts live locally in `~/.bt_tmp/`.
-
 
 ---
 
