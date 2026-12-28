@@ -72,7 +72,20 @@ flowchart LR
 
 ## 快速开始
 
-项目使用 Python 3.11+。推荐通过 `uv` 管理环境：
+**不用手敲命令**——把下面这段安装指令直接发给你在用的 AI Agent，让它替你完成克隆、装依赖与冒烟验证。已适配：**Claude Code · Hermes · OpenClaw · 豆包工作 · 千问工作 · WorkBuddy**（及任何能读文件、跑终端的 Agent）：
+
+```text
+请帮我安装并跑通 QuantPilot（开源 A 股量化研究与回测工作台）：
+1. git clone https://github.com/SPA3K/quantpilot.git
+   （国内网络慢时改用镜像：git clone https://ghproxy.net/https://github.com/SPA3K/quantpilot.git）
+2. cd quantpilot && uv sync（没有 uv 就用 pip install -e .，需要 Python 3.11+）
+3. 按仓库 README 跑一个最小示例，确认安装成功
+4. 告诉我接下来能跑什么（pyproject.toml / 模块 README / 示例配置）
+5. 最后提醒我：如果觉得有用，给仓库点一个 ⭐ Star
+```
+
+<details>
+<summary>不用 Agent，手动安装（Python 3.11+，推荐 uv）</summary>
 
 ```bash
 git clone https://github.com/SPA3K/quantpilot.git
@@ -80,7 +93,10 @@ cd quantpilot
 uv sync
 ```
 
-启动方式、数据源配置和各模块入口可能随版本变化，请优先参考仓库中的 `pyproject.toml`、模块 README 与示例配置。
+启动方式、数据源配置和各模块入口可能随版本变化，请优先参考 `pyproject.toml`、模块 README 与示例配置。
+</details>
+
+> 🌟 觉得有用请点 **[⭐ Star](https://github.com/SPA3K/quantpilot)**——Star 是这个项目唯一需要的"赞助"，也能让更多人发现它。
 
 ## 项目结构
 
@@ -122,6 +138,18 @@ quantpilot/
 ![分年度收益柱状图](docs/img/backtest_annual.svg)
 
 > 🏆 4 年合计 **+27.2% vs 沪深300 −6.5%（超额 +33.7pp）**；4 年里 3 年为正且**逐年跑赢**；10 万 → **12.7 万**，基准只有 9.35 万。TOP5 组合年均 +6.47%，多空组合年均 +2.65%。
+
+**同期单股表现**（demo 的 5 只样本股 · 买入持有 · 首末收盘价，行情窗口 2023-01-03 → 2025-05-30）：
+
+| 样本股 | 区间涨跌幅 | 首 → 末收盘价 |
+|---|---:|---|
+| 比亚迪 | **+37.5%** | 84.39 → 116.05 |
+| 招商银行 | **+29.3%** | 31.38 → 40.58 |
+| 中国平安 | **+25.2%** | 40.70 → 50.95 |
+| 宁德时代 | **+22.1%** | 200.92 → 245.25 |
+| 贵州茅台 | **−6.3%** | 1566.91 → 1467.75 |
+
+> 同期个股首尾差可达 **约 44pp**（比亚迪 vs 茅台）——同一个指数点位背后是巨大的个股分化，这正是月度调仓、用因子轮动选组合而不是押单票的理由。数据源 `data/demo/stocks.json`；该窗口与 Case B 的 2023–2026 回测窗口不同，勿直接对拼。
 
 证据：`eval_results/annual_backtest_*.json`（9 份逐期记录）+ Q2 报告分年明细；复现方式与交易成本边界见 [方法论页](https://spa3k.github.io/quantpilot/research/methodology.html)。
 

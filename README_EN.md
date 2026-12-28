@@ -98,6 +98,18 @@ Monthly rebalance · **top-30 equal-weight** from CSI 300 constituents · annual
 
 > 🏆 4-year total: **+27.2% vs CSI 300 −6.5% (+33.7pp excess)**; positive in 3 of 4 years and **ahead every single year**; 100k in → **127k**, while the benchmark only reaches 93.5k. TOP5 portfolio averages +6.47%/yr; long-short averages +2.65%/yr.
 
+**Same-window single-stock performance** (the demo's 5 sample stocks · buy & hold · first/last close, data window 2023-01-03 → 2025-05-30):
+
+| Sample stock | Return | First → last close |
+|---|---:|---|
+| BYD | **+37.5%** | 84.39 → 116.05 |
+| China Merchants Bank | **+29.3%** | 31.38 → 40.58 |
+| Ping An Insurance | **+25.2%** | 40.70 → 50.95 |
+| CATL | **+22.1%** | 200.92 → 245.25 |
+| Kweichow Moutai | **−6.3%** | 1566.91 → 1467.75 |
+
+> A ~44pp spread between the best and worst name (BYD vs Moutai) in the same window — behind a single index number sits huge cross-sectional dispersion, which is exactly why we rebalance monthly and let factors rotate the portfolio instead of betting on one ticker. Source: `data/demo/stocks.json`; this window differs from Case B's 2023–2026 backtest window, so don't diff them directly.
+
 Evidence: `eval_results/annual_backtest_*.json` (9 period-by-period records) + per-year detail in the Q2 report; reproduction and transaction-cost boundaries on the [methodology page](https://spa3k.github.io/quantpilot/research/methodology.html).
 
 ### 🤖 Case C · RSI Autoresearch — 55 rounds of automated experiments
@@ -143,7 +155,20 @@ What the backtest parses is exactly the verdict section and LGBM score inside re
 
 ## Quick Start
 
-The project uses Python 3.11+. The `uv` workflow is recommended:
+**No manual typing required** — paste the install prompt below into the AI agent you already use and let it clone, install, and smoke-test for you. Works with **Claude Code · Hermes · OpenClaw · Doubao Work · Qianwen Work · WorkBuddy** (and any agent that can read files / run a terminal):
+
+```text
+Please install and run QuantPilot (open-source A-share quant research & backtesting) for me:
+1. git clone https://github.com/SPA3K/quantpilot.git
+   (slow in China? use the mirror: git clone https://ghproxy.net/https://github.com/SPA3K/quantpilot.git)
+2. cd quantpilot && uv sync (or pip install -e . if uv is missing; requires Python 3.11+)
+3. Run one minimal example from the README to confirm the install works
+4. Tell me what I can run next (pyproject.toml / module READMEs / example configs)
+5. Finally, remind me to click ⭐ Star on the repo if I find it useful
+```
+
+<details>
+<summary>Prefer manual install (Python 3.11+, uv recommended)</summary>
 
 ```bash
 git clone https://github.com/SPA3K/quantpilot.git
@@ -152,6 +177,9 @@ uv sync
 ```
 
 Startup procedures, data-source config, and module entry points may change between versions — prefer `pyproject.toml`, the module READMEs, and the example configs in this repository.
+</details>
+
+> 🌟 If this helps you, please hit **[⭐ Star](https://github.com/SPA3K/quantpilot)** — it is the only "sponsorship" this project needs, and it helps others find it.
 
 ## Project Structure
 
