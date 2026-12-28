@@ -112,7 +112,32 @@ Under a fixed evaluation protocol, an agent runs *edit code → train → evalua
 
 The daily broadcasts' LGBM scores and verdict paragraphs were backtested on **real cron archives from 2026-11-24 → 12-24** (21–23 trading days) under a fixed contract: three-valued direction (long/flat/short) · neutral = hold · quota/tax sells excluded from direction · execution = same-day open.
 
-- **Verdict-direction strategy**: TSLA **+2.09%** (neutral on 23 of 25 days → hold), 01810 ≈ hold; **the LGBM threshold strategy flips on execution timing alone** (TSLA swings from +0.94% to **−11.65%**, dominated by a single −10.4% candle)
+**One real broadcast reply** (TSLA · triggered daily by cron at 9:10 · archived 2026-12-28 09:20, original Chinese output, headers restyled for Markdown; from 12-29 the verdict section ends with a machine-readable tag `【signal: long|flat|short · exec: same-day open】`):
+
+> **1. 🔍 判断**
+> 判断：393 站上 MA5 但无催化，碎股小额买不追高，回踩 380 或 Q4 交付再加码。
+>
+> **2. 📊 今日依据**
+> - 现价 393.52（12-24 收 -1.44%），MA5=392.9。
+> - 🤖 LGBM 0.566 看涨、test_conf 54.8% 弱；🌡 舆情 +0.65 偏正 8 条。
+> - 12-07 合并终止跌 10.4%；12-04 FSD 入华 6.4 万买断。
+>
+> **3. 🛒 建仓节奏**
+> 碎股小额分批（每年1股=每月约1/12股）：52周分位 50% + 弱看涨 + 舆情偏正交叉后，本周下一笔小额(约1/12股)，跌破 380 观望。
+>
+> **4. 🔮 中长期预测**
+> 结论：估值偏贵、三情景中性，碎股按计划慢买。
+> - 基准：Q4 交付企稳、FSD 订阅落地，390-450 震荡，概率偏大。
+> - 乐观：订阅与 Robotaxi 超预期，上探 490-540 破前高，概率偏小。
+> - 悲观：交付续滑、溢价回吐，回踩 297-350，概率中等。
+> 10年视角：393 处 52周中位，市值 1.55 万亿美元、PE 432 / PS 15.0（stockanalysis.com），历史高位，每年1股定投宜慢不宜快。
+>
+> **5. 🔮 内幕增量**
+> 无新内幕（末条 12-08：合并终止已兑现、按独立基本面定价；FSD 入华待订阅定价）。
+
+What the backtest parses is exactly the verdict section and LGBM score inside replies like this:
+
+- **Verdict-direction strategy**
 - **Two contract rules exposed and pinned**: ① quota/tax sells are *not* direction signals (mechanical mapping had manufactured a phantom +4.8pp edge); ② execution timing must be pinned — now codified as a machine-readable tag in the broadcast prompt: `【signal: long|flat|short · exec: same-day open】`
 - Honest boundaries: only 21–23 days, event-driven, no statistical significance; test_conf 54–55% is a weak signal, and verdicts being mostly neutral is by design (no chasing)
 
