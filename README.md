@@ -57,7 +57,7 @@ QuantPilot 是一个面向中国 A 股市场的开源量化研究项目，尝试
 
 ## 快速开始
 
-项目使用 Python 3.10+。推荐通过 `uv` 管理环境：
+项目使用 Python 3.11+。推荐通过 `uv` 管理环境：
 
 ```bash
 git clone https://github.com/SPA3K/quantpilot.git
