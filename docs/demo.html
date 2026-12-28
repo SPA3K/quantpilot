@@ -58,6 +58,20 @@ header{display:flex;align-items:center;justify-content:space-between;padding:16p
 .metric-card .mv{font-size:28px;font-weight:700}.metric-card .ml{font-size:12px;color:var(--dm);margin-top:4px}
 .metric-card.pos .mv{color:var(--gn)}.metric-card.neg .mv{color:var(--rd)}.metric-card.neu .mv{color:var(--a2)}
 .chart-box{background:var(--sf2);border-radius:8px;padding:20px;margin-bottom:24px;position:relative;height:350px}
+.metric-note{background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:12px 16px;margin:-8px 0 20px;font-size:13px}
+.metric-note summary{cursor:pointer;color:var(--dm);font-weight:600;font-size:13px}
+.metric-note summary::marker{color:var(--ac)}
+.metric-note .note-body{margin-top:10px;line-height:1.75;color:var(--dm)}
+.metric-note .note-body b{color:var(--tx)}
+.metric-note ol{margin:6px 0 6px 18px}
+.metric-note li{margin:3px 0}
+.ml-note{font-size:12px;color:var(--dm);margin-top:10px;line-height:1.6}
+#compare-summary{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:14px;font-size:14px;color:var(--tx)}
+.cmp-item i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.cmp-item b{font-family:monospace;font-size:16px;margin-left:4px}
+.cmp-diff{background:var(--sf2);border:1px solid var(--bd);border-radius:6px;padding:5px 12px;font-size:13px}
+.cmp-diff b{color:var(--gn);font-family:monospace;font-size:15px}
+.compare-note{font-size:12px;color:var(--dm);line-height:1.7;margin-top:4px}
 .preset-card{background:var(--sf2);border:1px solid var(--bd);border-radius:12px;padding:20px;margin-bottom:16px;cursor:pointer;transition:all .2s}
 .preset-card:hover{border-color:var(--ac);transform:translateY(-2px);box-shadow:0 4px 16px rgba(108,92,231,.15)}
 .preset-card .ptitle{font-size:18px;font-weight:600;margin-bottom:8px}
@@ -182,6 +196,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:16p
   <div class="card" style="margin-bottom:16px">
     <h3>年度回测绩效</h3>
     <div style="overflow-x:auto"><table id="ml-year-table" style="width:100%;border-collapse:collapse;font-size:14px"></table></div>
+    <div class="ml-note">这里没有夏普比：年度观测只有 4 个，年化夏普无统计意义——完整口径见「回测结果」页的「指标口径」说明。</div>
   </div>
   <div class="card">
     <h3>个股选股详情</h3>
@@ -245,7 +260,27 @@ header{display:flex;align-items:center;justify-content:space-between;padding:16p
       <h2 id="result-title" style="font-size:20px"></h2><span class="demo-tag">DEMO</span>
     </div>
     <div class="metrics-grid" id="metrics-grid"></div>
+    <details class="metric-note">
+      <summary>📐 指标口径：为什么主看超额与回撤，夏普比只作参考</summary>
+      <div class="note-body">
+        <p><b>主指标 = 超额收益（vs 沪深300）+ 最大回撤。</b>单看绝对收益会把牛市 β 当成策略能力；回撤决定拿不拿得住（对应执行四规则的 RIR 纪律）。</p>
+        <p><b>夏普比展示但不作主判据</b>，四个原因：</p>
+        <ol>
+          <li><b>年化放大噪声</b>——本页是 3 年周频、交易稀疏的样本，年化夏普的置信区间极宽，回测间排名不稳；</li>
+          <li><b>A 股肥尾与涨跌停</b>——标准差对极端收益刻画失真，夏普对肥尾高度敏感；</li>
+          <li><b>上行波动也被惩罚</b>——夏普把「意外的大涨」计为风险，与我们「只控回撤、不嫌涨得急」的目标相悖；</li>
+          <li><b>无风险利率是自由参数</b>——取国债还是存款利率会给结果引入人为平移。</li>
+        </ol>
+        <p>风险调整后若只要一个数，用 <b>Calmar = 年化收益 ÷ |最大回撤|</b>（上方指标卡已直接给出），它与回撤优先的口径一致。ML 侧年度仅 4 个观测、夏普无统计意义，故 ML 绩效表只给收益 / 多空 / IC。</p>
+      </div>
+    </details>
     <div class="chart-box"><canvas id="equity-chart"></canvas></div>
+    <div class="card" id="compare-card" style="display:none">
+      <h3>与 ML 因子选股的差异（同区间三线对比）</h3>
+      <div id="compare-summary"></div>
+      <div class="chart-box" style="height:320px;margin-bottom:10px"><canvas id="compare-chart"></canvas></div>
+      <div class="compare-note" id="compare-note"></div>
+    </div>
   </div>
 </div>
 
@@ -347,16 +382,66 @@ function runBacktest(){
   showResult(demo,demo.stock+' × '+demo.algorithm);
 }
 
+const COMPARE_DATA={
+  note:'ML 与沪深300 为年度收益复利连线（与 README Case B 同源的年度序列，演示离线数据）；你的策略为本次回测净值。',
+  ml:{'2023-01-03':100,'2023-12-29':108.84,'2024-12-31':127.70,'2025-12-31':131.12},
+  bench:{'2023-01-03':100,'2023-12-29':88.60,'2024-12-31':101.62,'2025-12-31':98.57}
+};
+var compareChart=null;
+function renderCompare(d,title){
+  var eq=d.equity_curve;
+  if(!eq||eq.length<2){document.getElementById('compare-card').style.display='none';return}
+  document.getElementById('compare-card').style.display='';
+  var base=eq[0].value||100000;
+  var diy=eq.map(function(p){return {date:p.date,v:p.value/base*100}});
+  var ml=COMPARE_DATA.ml,bm=COMPARE_DATA.bench;
+  var set={};
+  diy.forEach(function(p){set[p.date]=1});
+  Object.keys(ml).forEach(function(k){set[k]=1});
+  Object.keys(bm).forEach(function(k){set[k]=1});
+  var labels=Object.keys(set).sort();
+  function toSeries(m){return labels.map(function(l){return (l in m)?m[l]:null})}
+  var s=diy[0].date,e=diy[diy.length-1].date;
+  function winRet(m){
+    var ks=Object.keys(m).filter(function(k){return k>=s&&k<=e}).sort();
+    if(ks.length<2)return null;
+    return (m[ks[ks.length-1]]/m[ks[0]]-1)*100;
+  }
+  var rML=winRet(ml),rBM=winRet(bm),rD=(diy[diy.length-1].v/diy[0].v-1)*100;
+  function fmt(x){return x==null?'—':(x>=0?'+':'')+x.toFixed(1)+'%'}
+  var sm='<span class="cmp-item"><i style="background:#00cec9"></i>ML 因子选股 <b>'+fmt(rML)+'</b></span>'+
+    '<span class="cmp-item"><i style="background:#6c5ce7"></i>你的策略 <b>'+fmt(rD)+'</b></span>'+
+    '<span class="cmp-item"><i style="background:#8b8fa3"></i>沪深300 <b>'+fmt(rBM)+'</b></span>';
+  if(rML!=null)sm+='<span class="cmp-diff">ML − 你的策略 = <b>'+(rML-rD>=0?'+':'')+(rML-rD).toFixed(1)+' pp</b></span>';
+  document.getElementById('compare-summary').innerHTML=sm;
+  document.getElementById('compare-note').textContent='区间 '+s+' → '+e+'。'+COMPARE_DATA.note+'README 的「4 年 +27.2%」口径另含 2026 年报期，本图按你的回测区间截断。';
+  if(compareChart)compareChart.destroy();
+  compareChart=new Chart(document.getElementById('compare-chart').getContext('2d'),{
+    type:'line',
+    data:{labels:labels,datasets:[
+      {label:'ML 因子选股',data:toSeries(ml),borderColor:'#00cec9',backgroundColor:'rgba(0,206,201,.08)',fill:true,tension:.25,pointRadius:0,borderWidth:2.5,spanGaps:true},
+      {label:'你的策略 · '+title,data:diy.map(function(p){return p.v}),borderColor:'#6c5ce7',tension:.3,pointRadius:0,borderWidth:2.5},
+      {label:'沪深300 基准',data:toSeries(bm),borderColor:'#8b8fa3',borderDash:[6,4],tension:.25,pointRadius:0,borderWidth:2,spanGaps:true}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'top',labels:{color:'#8b8fa3',usePointStyle:true,boxWidth:8,font:{size:12}}}},
+      scales:{x:{ticks:{maxTicksLimit:12,color:'#8b8fa3',font:{size:11}},grid:{color:'#2d3148'}},
+        y:{ticks:{color:'#8b8fa3',font:{size:11},callback:function(v){return v.toFixed(0)}},grid:{color:'#2d3148'}}}}
+  });
+}
+
 function showResult(d,title){
   document.getElementById('no-results').style.display='none';
   document.getElementById('results-content').style.display='';
   document.getElementById('result-title').textContent=title;
   var m=d.metrics;
+  var cal=m.max_drawdown?(m.annual_return/Math.abs(m.max_drawdown)):null;
   var items=[
     {l:'总收益',v:m.total_return+'%',c:m.total_return>=0?'pos':'neg'},
     {l:'年化收益',v:m.annual_return+'%',c:m.annual_return>=0?'pos':'neg'},
     {l:'最大回撤',v:m.max_drawdown+'%',c:'neg'},
     {l:'夏普比',v:m.sharpe_ratio,c:m.sharpe_ratio>=1?'pos':m.sharpe_ratio>=0?'neu':'neg'},
+    {l:'Calmar',v:cal==null?'—':cal.toFixed(2),c:cal==null?'neu':cal>=1?'pos':cal>=0?'neu':'neg'},
     {l:'胜率',v:m.win_rate+'%',c:m.win_rate>=50?'pos':'neu'},
     {l:'交易次数',v:m.total_trades,c:'neu'}
   ];
@@ -373,6 +458,7 @@ function showResult(d,title){
         y:{ticks:{color:'#8b8fa3',callback:function(v){return '¥'+v.toLocaleString()}},grid:{color:'#2d3148'}}}}
   });
   switchTab('results');
+  renderCompare(d,title);
 }
 
 function renderPresets(){
