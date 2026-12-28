@@ -96,16 +96,17 @@ Monthly rebalance · **top-30 equal-weight** from CSI 300 constituents · annual
 
 > 🏆 4-year total: **+27.2% vs CSI 300 −6.5% (+33.7pp excess)**; positive in 3 of 4 years and **ahead every single year**; 100k in → **127k**, while the benchmark only reaches 93.5k. TOP5 portfolio averages +6.47%/yr; long-short averages +2.65%/yr.
 
-**Returns by ML score group** (each year the prediction pool is split in half by fusion score: high-score half vs low-score half):
+**With our ML applied, year-by-year vs the market (CSI 300)**:
 
-| Year | High-score half | Low-score half | Spread |
+| Year | ML strategy (TOP5 equal-weight) | CSI 300 (market) | Excess |
 |---|---:|---:|---:|
-| 2023 | +3.95% | +1.27% | **+2.68pp** |
-| 2024 | +13.52% | +6.22% | **+7.31pp** |
-| 2025 | +2.84% | −3.04% | **+5.87pp** |
-| 2026 | −3.94% | −3.83% | −0.11pp |
+| 2023 | +8.84% | −11.4% | **+20.2pp** |
+| 2024 | +17.33% | +14.7% | **+2.6pp** |
+| 2025 | +2.68% | −3.0% | **+5.7pp** |
+| 2026 | −2.98% | −5.2% | **+2.2pp** |
+| **4-year total** | **+27.2%** | **−6.5%** | **+33.7pp** |
 
-> **The high-score half wins in 3 of 4 years**, and the compounded group spread is exactly where the TOP5 portfolio's **+27.2% vs index −6.5%** comes from. At the single-stock level scores are not monotonic (individual names are driven by their own events) — the discriminator pays off at the **portfolio level**, which is why Case B evaluates an equal-weight portfolio instead of single tickers. Source: `eval_results/annual_backtest_20260820_1918.json` (same file as the charts above).
+> Ahead of the market every single year (2026 = annual-report window). Same source as the curve above: `eval_results/annual_backtest_20260820_1918.json`.
 
 Evidence: `eval_results/annual_backtest_*.json` (9 period-by-period records) + per-year detail in the Q2 report; reproduction and transaction-cost boundaries on the [methodology page](https://spa3k.github.io/quantpilot/research/methodology.html).
 
