@@ -55,6 +55,8 @@ header{display:flex;align-items:center;justify-content:space-between;padding:16p
 .run-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(108,92,231,.3)}
 .metrics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:24px}
 .metric-card{background:var(--sf2);border-radius:8px;padding:16px;text-align:center}
+.metric-card.core{box-shadow:0 0 0 1.5px var(--ac) inset}
+.metric-card.core .ml{color:var(--a2);font-weight:600}
 .metric-card .mv{font-size:28px;font-weight:700}.metric-card .ml{font-size:12px;color:var(--dm);margin-top:4px}
 .metric-card.pos .mv{color:var(--gn)}.metric-card.neg .mv{color:var(--rd)}.metric-card.neu .mv{color:var(--a2)}
 .chart-box{background:var(--sf2);border-radius:8px;padding:20px;margin-bottom:24px;position:relative;height:350px}
@@ -261,17 +263,18 @@ header{display:flex;align-items:center;justify-content:space-between;padding:16p
     </div>
     <div class="metrics-grid" id="metrics-grid"></div>
     <details class="metric-note">
-      <summary>📐 指标口径：为什么主看超额与回撤，夏普比只作参考</summary>
+      <summary>📐 指标口径：核心 = 超额收益 + 最大回撤（夏普日频计算 · Calmar 辅助）</summary>
       <div class="note-body">
-        <p><b>主指标 = 超额收益（vs 沪深300）+ 最大回撤。</b>单看绝对收益会把牛市 β 当成策略能力；回撤决定拿不拿得住（对应执行四规则的 RIR 纪律）。</p>
-        <p><b>夏普比展示但不作主判据</b>，四个原因：</p>
+        <p><b>核心指标 = 超额收益 + 最大回撤。</b>超额收益（同区间策略 − 沪深300）剔除牛市 β，跑赢基准才是真本事；最大回撤决定拿不拿得住（对应执行四规则的 RIR 纪律）。</p>
+        <p><b>各指标口径：</b></p>
         <ol>
-          <li><b>年化放大噪声</b>——本页是 3 年周频、交易稀疏的样本，年化夏普的置信区间极宽，回测间排名不稳；</li>
-          <li><b>A 股肥尾与涨跌停</b>——标准差对极端收益刻画失真，夏普对肥尾高度敏感；</li>
-          <li><b>上行波动也被惩罚</b>——夏普把「意外的大涨」计为风险，与我们「只控回撤、不嫌涨得急」的目标相悖；</li>
-          <li><b>无风险利率是自由参数</b>——取国债还是存款利率会给结果引入人为平移。</li>
+          <li><b>年化收益</b>：保留，作绝对口径参考，须与超额收益对照读；</li>
+          <li><b>超额收益</b>：核心。同区间策略收益 − 沪深300 收益，百分点（pp）口径，与 README「+33.7pp」同源；</li>
+          <li><b>最大回撤</b>：核心。峰值到谷底的最大跌幅；</li>
+          <li><b>夏普比</b>：保留，<b>基于日频净值收益计算</b>（mean/std × √252，无风险利率=0）。个别早期样例曲线本身是周频采样，按实际频率年化（√52），跨条目比较时留意；A 股肥尾与无风险利率口径会影响其绝对值；</li>
+          <li><b>Calmar（新增 · 辅助）</b>：年化收益 ÷ |最大回撤|，回撤优先口径下的风险调整数；</li>
+          <li><b>ML 年度表不展示夏普</b>：仅 4 个年度观测，年化无统计意义。</li>
         </ol>
-        <p>风险调整后若只要一个数，用 <b>Calmar = 年化收益 ÷ |最大回撤|</b>（上方指标卡已直接给出），它与回撤优先的口径一致。ML 侧年度仅 4 个观测、夏普无统计意义，故 ML 绩效表只给收益 / 多空 / IC。</p>
       </div>
     </details>
     <div class="chart-box"><canvas id="equity-chart"></canvas></div>
@@ -387,6 +390,13 @@ const COMPARE_DATA={
   ml:{'2023-01-03':100,'2023-12-29':108.84,'2024-12-31':127.70,'2025-12-31':131.12},
   bench:{'2023-01-03':100,'2023-12-29':88.60,'2024-12-31':101.62,'2025-12-31':98.57}
 };
+// 窗口收益：区间 [s,e] 内的序列首尾比值；年度点带 6 天宽限（曲线止于 12-30 时纳入 12-31 年度点）
+function seriesWindowRet(m,s,e){
+  var end=Date.parse(e)+6*86400000;
+  var ks=Object.keys(m).filter(function(k){return k>=s&&Date.parse(k)<=end}).sort();
+  if(ks.length<2)return null;
+  return (m[ks[ks.length-1]]/m[ks[0]]-1)*100;
+}
 var compareChart=null;
 function renderCompare(d,title){
   var eq=d.equity_curve;
@@ -402,12 +412,7 @@ function renderCompare(d,title){
   var labels=Object.keys(set).sort();
   function toSeries(m){return labels.map(function(l){return (l in m)?m[l]:null})}
   var s=diy[0].date,e=diy[diy.length-1].date;
-  function winRet(m){
-    var ks=Object.keys(m).filter(function(k){return k>=s&&k<=e}).sort();
-    if(ks.length<2)return null;
-    return (m[ks[ks.length-1]]/m[ks[0]]-1)*100;
-  }
-  var rML=winRet(ml),rBM=winRet(bm),rD=(diy[diy.length-1].v/diy[0].v-1)*100;
+  var rML=seriesWindowRet(ml,s,e),rBM=seriesWindowRet(bm,s,e),rD=(diy[diy.length-1].v/diy[0].v-1)*100;
   function fmt(x){return x==null?'—':(x>=0?'+':'')+x.toFixed(1)+'%'}
   var sm='<span class="cmp-item"><i style="background:#00cec9"></i>ML 因子选股 <b>'+fmt(rML)+'</b></span>'+
     '<span class="cmp-item"><i style="background:#6c5ce7"></i>你的策略 <b>'+fmt(rD)+'</b></span>'+
@@ -436,17 +441,20 @@ function showResult(d,title){
   document.getElementById('result-title').textContent=title;
   var m=d.metrics;
   var cal=m.max_drawdown?(m.annual_return/Math.abs(m.max_drawdown)):null;
+  var _eq=d.equity_curve;
+  var ex=(m.total_return!=null&&_eq&&_eq.length>1)?(m.total_return-seriesWindowRet(COMPARE_DATA.bench,_eq[0].date,_eq[_eq.length-1].date)):null;
   var items=[
     {l:'总收益',v:m.total_return+'%',c:m.total_return>=0?'pos':'neg'},
+    {l:'超额收益',v:ex==null?'—':(ex>=0?'+':'')+ex.toFixed(1)+'pp',c:ex==null?'neu':ex>=0?'pos':'neg',k:'core'},
     {l:'年化收益',v:m.annual_return+'%',c:m.annual_return>=0?'pos':'neg'},
-    {l:'最大回撤',v:m.max_drawdown+'%',c:'neg'},
+    {l:'最大回撤',v:m.max_drawdown+'%',c:'neg',k:'core'},
     {l:'夏普比',v:m.sharpe_ratio,c:m.sharpe_ratio>=1?'pos':m.sharpe_ratio>=0?'neu':'neg'},
     {l:'Calmar',v:cal==null?'—':cal.toFixed(2),c:cal==null?'neu':cal>=1?'pos':cal>=0?'neu':'neg'},
     {l:'胜率',v:m.win_rate+'%',c:m.win_rate>=50?'pos':'neu'},
     {l:'交易次数',v:m.total_trades,c:'neu'}
   ];
   document.getElementById('metrics-grid').innerHTML=items.map(function(i){
-    return '<div class="metric-card '+i.c+'"><div class="mv">'+i.v+'</div><div class="ml">'+i.l+'</div></div>';
+    return '<div class="metric-card '+i.c+(i.k?' '+i.k:'')+'"><div class="mv">'+i.v+'</div><div class="ml">'+i.l+'</div></div>';
   }).join('');
   if(chart)chart.destroy();
   var eq=d.equity_curve;
