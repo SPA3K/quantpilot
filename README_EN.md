@@ -141,6 +141,8 @@ python autoresearch/monitor.py hk00700      # HK
 ![Autoresearch self-iteration progress](docs/img/en_autoresearch_progress.svg)
 
 > **First campaign concluded (2026-10-28 → 11-06, round3→round57)**: final baseline val **80.00%** / high-confidence test **54.17%** (n=24) / directional return +0.096%; **15 KEEPs · 6 rollbacks**, no net improvement for 24 rounds after round33 → concluded. 5 methodology lessons in [autoresearch/README.md](autoresearch/README.md).
+>
+> **📖 Research write-up:** [Case C · RSI Autoresearch — two full campaigns, failure catalog, and a bit-exact reproduction (verified 2026-12-28)](docs/research/rsi-autoresearch.md) — every number reconciled against public per-round evidence CSVs in [`autoresearch/evidence/`](autoresearch/evidence/README.md).
 
 **📡 Broadcast signal backtest (real cron archives · 2026-11-24 → 12-24 · 21–23 trading days)**
 
