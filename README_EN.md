@@ -94,21 +94,18 @@ Monthly rebalance · **top-30 equal-weight** from CSI 300 constituents · annual
 
 ![4-year cumulative equity: strategy vs CSI 300](docs/img/en_backtest_cumulative.svg)
 
-![Annual returns, grouped bars](docs/img/en_backtest_annual.svg)
-
 > 🏆 4-year total: **+27.2% vs CSI 300 −6.5% (+33.7pp excess)**; positive in 3 of 4 years and **ahead every single year**; 100k in → **127k**, while the benchmark only reaches 93.5k. TOP5 portfolio averages +6.47%/yr; long-short averages +2.65%/yr.
 
-**Same-window single-stock performance** (the demo's 5 sample stocks · buy & hold · first/last close, data window 2023-01-03 → 2025-05-30):
+**Returns by ML score group** (each year the prediction pool is split in half by fusion score: high-score half vs low-score half):
 
-| Sample stock | Return | First → last close |
-|---|---:|---|
-| BYD | **+37.5%** | 84.39 → 116.05 |
-| China Merchants Bank | **+29.3%** | 31.38 → 40.58 |
-| Ping An Insurance | **+25.2%** | 40.70 → 50.95 |
-| CATL | **+22.1%** | 200.92 → 245.25 |
-| Kweichow Moutai | **−6.3%** | 1566.91 → 1467.75 |
+| Year | High-score half | Low-score half | Spread |
+|---|---:|---:|---:|
+| 2023 | +3.95% | +1.27% | **+2.68pp** |
+| 2024 | +13.52% | +6.22% | **+7.31pp** |
+| 2025 | +2.84% | −3.04% | **+5.87pp** |
+| 2026 | −3.94% | −3.83% | −0.11pp |
 
-> A ~44pp spread between the best and worst name (BYD vs Moutai) in the same window — behind a single index number sits huge cross-sectional dispersion, which is exactly why we rebalance monthly and let factors rotate the portfolio instead of betting on one ticker. Source: `data/demo/stocks.json`; this window differs from Case B's 2023–2026 backtest window, so don't diff them directly.
+> **The high-score half wins in 3 of 4 years**, and the compounded group spread is exactly where the TOP5 portfolio's **+27.2% vs index −6.5%** comes from. At the single-stock level scores are not monotonic (individual names are driven by their own events) — the discriminator pays off at the **portfolio level**, which is why Case B evaluates an equal-weight portfolio instead of single tickers. Source: `eval_results/annual_backtest_20260820_1918.json` (same file as the charts above).
 
 Evidence: `eval_results/annual_backtest_*.json` (9 period-by-period records) + per-year detail in the Q2 report; reproduction and transaction-cost boundaries on the [methodology page](https://spa3k.github.io/quantpilot/research/methodology.html).
 
@@ -155,16 +152,20 @@ What the backtest parses is exactly the verdict section and LGBM score inside re
 
 ## Quick Start
 
-**No manual typing required** — paste the install prompt below into the AI agent you already use and let it clone, install, and smoke-test for you. Works with **Claude Code · Hermes · OpenClaw · Doubao Work · Qianwen Work · WorkBuddy** (and any agent that can read files / run a terminal):
+**Give me your watchlist, the agent does the rest** — paste the prompt below into the AI agent you already use (**Claude Code · Hermes · OpenClaw · Doubao Work · Qianwen Work · WorkBuddy**, or any agent that can read files / run a terminal):
 
 ```text
-Please install and run QuantPilot (open-source A-share quant research & backtesting) for me:
-1. git clone https://github.com/SPA3K/quantpilot.git
-   (slow in China? use the mirror: git clone https://ghproxy.net/https://github.com/SPA3K/quantpilot.git)
-2. cd quantpilot && uv sync (or pip install -e . if uv is missing; requires Python 3.11+)
-3. Run one minimal example from the README to confirm the install works
-4. Tell me what I can run next (pyproject.toml / module READMEs / example configs)
-5. Finally, remind me to click ⭐ Star on the repo if I find it useful
+I want QuantPilot to track my watchlist: 【fill in your stocks, e.g. 300750 CATL, 600519 Kweichow Moutai】
+Please complete the full flow from install to daily monitoring following the repo docs:
+1. Install: git clone https://github.com/SPA3K/quantpilot.git (in China use the mirror https://ghproxy.net/https://github.com/SPA3K/quantpilot.git) → uv sync (Python 3.11+; pip install -e . if no uv)
+2. Probe this machine's resources FIRST and degrade by tier — never force it, never rent a GPU for these small models:
+   - GPU present → run everything (including the BERT sentiment layer)
+   - No GPU → drop the BERT sentiment model, run LightGBM + technical factors only
+   - Can't even train LightGBM → reply "暂不支持当前环境 / not supported on this environment", list what's missing, and stop there
+3. Fetch market data for these stocks
+4. Start autoresearch self-iteration per autoresearch/ protocol (edit → train → evaluate → KEEP/ROLLBACK, every round logged)
+5. Set up a daily cronjob: refresh data, keep iterating, and report results to me
+6. When done, remind me to click ⭐ Star on the repo
 ```
 
 <details>

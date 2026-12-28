@@ -72,16 +72,20 @@ flowchart LR
 
 ## 快速开始
 
-**不用手敲命令**——把下面这段安装指令直接发给你在用的 AI Agent，让它替你完成克隆、装依赖与冒烟验证。已适配：**Claude Code · Hermes · OpenClaw · 豆包工作 · 千问工作 · WorkBuddy**（及任何能读文件、跑终端的 Agent）：
+**给我你的自选股，剩下的交给 Agent**——把下面这段发给你在用的 AI Agent（**Claude Code · Hermes · OpenClaw · 豆包工作 · 千问工作 · WorkBuddy** 及任何能读文件、跑终端的 Agent）：
 
 ```text
-请帮我安装并跑通 QuantPilot（开源 A 股量化研究与回测工作台）：
-1. git clone https://github.com/SPA3K/quantpilot.git
-   （国内网络慢时改用镜像：git clone https://ghproxy.net/https://github.com/SPA3K/quantpilot.git）
-2. cd quantpilot && uv sync（没有 uv 就用 pip install -e .，需要 Python 3.11+）
-3. 按仓库 README 跑一个最小示例，确认安装成功
-4. 告诉我接下来能跑什么（pyproject.toml / 模块 README / 示例配置）
-5. 最后提醒我：如果觉得有用，给仓库点一个 ⭐ Star
+我要用 QuantPilot 跟踪我的自选股：【填你的股票，如 300750 宁德时代、600519 贵州茅台】
+请按仓库文档完成从安装到每日值守的全流程：
+1. 安装：git clone https://github.com/SPA3K/quantpilot.git（国内用 https://ghproxy.net/https://github.com/SPA3K/quantpilot.git 镜像）→ uv sync（Python 3.11+，无 uv 用 pip install -e .）
+2. 先探测本机资源再按档降级，不要硬撑、不要为小模型单独租 GPU：
+   - 有 GPU → 全量跑（含 BERT 舆情层）
+   - 无 GPU → 砍掉 BERT 舆情模型，只跑 LightGBM + 技术面因子
+   - 连 LightGBM 训练都跑不动 → 直接回复「暂不支持当前环境」并说明缺什么，停在那里
+3. 为这些股票拉取行情数据
+4. 按 autoresearch/ 协议启动自迭代训练（改→训→评→KEEP/ROLLBACK，逐轮留档）
+5. 挂一个每日 cronjob：定时刷新数据、继续迭代，把结果播报给我
+6. 完成后提醒我给仓库点一个 ⭐ Star
 ```
 
 <details>
@@ -135,21 +139,18 @@ quantpilot/
 
 ![4 年累计净值：策略 vs 沪深300](docs/img/backtest_cumulative.svg)
 
-![分年度收益柱状图](docs/img/backtest_annual.svg)
-
 > 🏆 4 年合计 **+27.2% vs 沪深300 −6.5%（超额 +33.7pp）**；4 年里 3 年为正且**逐年跑赢**；10 万 → **12.7 万**，基准只有 9.35 万。TOP5 组合年均 +6.47%，多空组合年均 +2.65%。
 
-**同期单股表现**（demo 的 5 只样本股 · 买入持有 · 首末收盘价，行情窗口 2023-01-03 → 2025-05-30）：
+**ML 评分分组收益**（每年按融合评分把预测池对半分：高分半 vs 低分半）：
 
-| 样本股 | 区间涨跌幅 | 首 → 末收盘价 |
-|---|---:|---|
-| 比亚迪 | **+37.5%** | 84.39 → 116.05 |
-| 招商银行 | **+29.3%** | 31.38 → 40.58 |
-| 中国平安 | **+25.2%** | 40.70 → 50.95 |
-| 宁德时代 | **+22.1%** | 200.92 → 245.25 |
-| 贵州茅台 | **−6.3%** | 1566.91 → 1467.75 |
+| 年份 | 高分半组均收 | 低分半组均收 | 分差 |
+|---|---:|---:|---:|
+| 2023 | +3.95% | +1.27% | **+2.68pp** |
+| 2024 | +13.52% | +6.22% | **+7.31pp** |
+| 2025 | +2.84% | −3.04% | **+5.87pp** |
+| 2026 | −3.94% | −3.83% | −0.11pp |
 
-> 同期个股首尾差可达 **约 44pp**（比亚迪 vs 茅台）——同一个指数点位背后是巨大的个股分化，这正是月度调仓、用因子轮动选组合而不是押单票的理由。数据源 `data/demo/stocks.json`；该窗口与 Case B 的 2023–2026 回测窗口不同，勿直接对拼。
+> **4 年里 3 年高分组跑赢**，组间价差逐年复利正是 TOP5 组合 **+27.2% vs 指数 −6.5%** 的来源。单只个股上评分不保证单调（个股受自身事件驱动），ML 的区分度在**组合层面**兑现——这也是 Case B 用等权组合评估、而不是单票评估的原因。数据：`eval_results/annual_backtest_20260820_1918.json`（与上方图表同源）。
 
 证据：`eval_results/annual_backtest_*.json`（9 份逐期记录）+ Q2 报告分年明细；复现方式与交易成本边界见 [方法论页](https://spa3k.github.io/quantpilot/research/methodology.html)。
 
