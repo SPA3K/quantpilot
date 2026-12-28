@@ -1,0 +1,44 @@
+{
+  "dataset": "xiaomi_autoresearch data_cache 冻结样例（小米01810.HK 单股，末根 2026-11-05）",
+  "source_pkl_md5": "2c00d283be9bb5ce4384915819174653",
+  "source_pkl_bytes": 126852,
+  "splits": {
+    "train": 517,
+    "val": 111,
+    "test": 111
+  },
+  "n_features": 20,
+  "features": [
+    "ma5_ma20_ratio",
+    "ma10_ma60_ratio",
+    "price_ma20_bias",
+    "price_ma60_bias",
+    "rsi14",
+    "macd_hist",
+    "vol_ratio",
+    "ret_1d",
+    "ret_5d",
+    "ret_10d",
+    "ret_20d",
+    "volatility_20d",
+    "price_up_vol_down",
+    "price_down_vol_up",
+    "rel_strength_5d",
+    "rel_strength_20d",
+    "event_dist",
+    "event_weight",
+    "event_within_7d",
+    "event_within_30d"
+  ],
+  "horizon": 1,
+  "label": "horizon=1 前瞻收益方向分类（具体定义见 autoresearch/evaluate.py）",
+  "expected_metrics": {
+    "val": "80.00%(15)",
+    "test_conf": "54.17%(24)",
+    "fwd": "-0.785%",
+    "dir_ret": "+0.096%"
+  },
+  "expected_metrics_note": "固定种子下与 xiaomi_autoresearch/experiments.log round56/57 三次复跑逐位一致；需同版本 LightGBM（见 pyproject.toml）",
+  "provenance": "由维护者本地 append-only 缓存导出；行情源自腾讯公开日线接口，特征由 autoresearch/evaluate.py 计算",
+  "license_note": "仅含项目自身计算的特征值与标签，供学术复现对照使用"
+}

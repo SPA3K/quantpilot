@@ -24,6 +24,7 @@ QuantPilot 是一个面向中国 A 股市场的开源量化研究项目，尝试
 - **项目首页：** [QuantPilot Website](https://spa3k.github.io/quantpilot/)
 - **交互式 Demo：** [打开 Demo](https://spa3k.github.io/quantpilot/demo.html)
 - **研究方法：** [回测方法与评估边界](https://spa3k.github.io/quantpilot/research/methodology.html)
+- **研究案例 C：** [RSI Autoresearch 两个完整战役（含失败案例集与实测复现）](docs/research/rsi-autoresearch.md)
 
 ## 核心设计
 
