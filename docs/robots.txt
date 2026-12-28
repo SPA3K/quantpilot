@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://spa3k.github.io/quantpilot/sitemap.xml
